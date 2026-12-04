@@ -57,7 +57,13 @@ fun CloudDroidMainApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
     var tokenInput by remember { mutableStateOf(prefs.githubToken) }
     var connectedUser by remember { mutableStateOf(prefs.githubUsername) }
-    var selfRepoSlug by remember { mutableStateOf(prefs.selfRepoSlug.ifEmpty { if (prefs.githubUsername.isNotEmpty()) "${prefs.githubUsername}/CloudDroid" else "" }) }
+    var selfRepoSlug by remember {
+        mutableStateOf(
+            prefs.selfRepoSlug.ifEmpty {
+                if (prefs.githubUsername.isNotEmpty()) "${prefs.githubUsername}/CloudDroid" else ""
+            }
+        )
+    }
     var statusMessage by remember { mutableStateOf("Ready") }
 
     var repos by remember { mutableStateOf<List<RepoInfo>>(emptyList()) }
@@ -74,21 +80,22 @@ fun CloudDroidMainApp() {
     var editorFilePath by remember { mutableStateOf("app/src/main/java/com/example/composeapp/MainActivity.kt") }
     var editorCode by remember {
         mutableStateOf(
-            """
-            package com.example.composeapp
-
-            import androidx.compose.material3.Text
-            import androidx.compose.runtime.Composable
-
-            @Composable
-            fun AppScreen() {
-                Text("Hello from CloudDroid IDE")
-            }
-            """.trimIndent()
+            "package com.example.composeapp\n\n" +
+            "import androidx.compose.material3.Text\n" +
+            "import androidx.compose.runtime.Composable\n\n" +
+            "@Composable\n" +
+            "fun AppScreen() {\n" +
+            "    Text(\"Hello from CloudDroid IDE\")\n" +
+            "}"
         )
     }
 
-    val terminalLogs = remember { mutableStateListOf("CloudDroid Embedded Shell v1.0", "Type 'agy --help' or shell commands below...") }
+    val terminalLogs = remember {
+        mutableStateListOf(
+            "CloudDroid Embedded Shell v1.0",
+            "Type 'agy --help' or shell commands below..."
+        )
+    }
     var terminalCommand by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
@@ -339,7 +346,7 @@ fun CloudDroidMainApp() {
                         Text(statusMessage, color = AccentBlue, fontSize = 12.sp)
                         Spacer(Modifier.height(6.dp))
 
-                        val symbols = listOf("{", "}", "(", ")", "=", "->", ".", ":", """, "<", ">")
+                        val symbols = listOf("{", "}", "(", ")", "=", "->", ".", ":", "\"", "<", ">")
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -410,11 +417,12 @@ fun CloudDroidMainApp() {
 
                         Spacer(Modifier.height(8.dp))
 
+                        val presets = listOf("agy status", "ls -la", "pwd", "env | grep GITHUB")
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            listOf("agy status", "ls -la", "pwd", "env | grep GITHUB").forEach { preset ->
+                            presets.forEach { preset ->
                                 AssistChip(
                                     onClick = {
                                         terminalLogs.add("$ $preset")
@@ -433,7 +441,7 @@ fun CloudDroidMainApp() {
                             OutlinedTextField(
                                 value = terminalCommand,
                                 onValueChange = { terminalCommand = it },
-                                placeholder = { Text("agy "create login screen" or shell cmd...") },
+                                placeholder = { Text("agy create login screen or shell cmd...") },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
@@ -486,8 +494,8 @@ fun CloudDroidMainApp() {
                         Spacer(Modifier.height(12.dp))
 
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(workflowRuns) { run ->
-                                val badgeColor = when (run.conclusion) {
+                            items(workflowRuns) { runItem ->
+                                val badgeColor = when (runItem.conclusion) {
                                     "success" -> AccentEmerald
                                     "failure" -> AccentError
                                     else -> AccentAmber
@@ -502,10 +510,10 @@ fun CloudDroidMainApp() {
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text("#${run.runNumber} • ${run.name}", fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                                            Text("Status: ${run.status} (${run.conclusion})", color = badgeColor, fontSize = 12.sp)
+                                            Text("#${runItem.runNumber} • ${runItem.name}", fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                                            Text("Status: ${runItem.status} (${runItem.conclusion})", color = badgeColor, fontSize = 12.sp)
                                         }
-                                        if (run.conclusion == "success" && selectedRepo != null) {
+                                        if (runItem.conclusion == "success" && selectedRepo != null) {
                                             Button(
                                                 onClick = {
                                                     scope.launch {
